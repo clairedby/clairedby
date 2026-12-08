@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grilles d'analyse — Lémanscope</title>
+<meta name="claude:search" content="Site simple pour consulter des grilles d'analyse sur la mesure de la transparence et de la couleur de l'eau du Léman. Deux catégories, procédés de collecte et interfaces, ouvrent chacune une liste de grilles qui s'affichent dans la moitié droite de l'écran. Un bouton Trier permet de n'afficher qu'une dimension de la grille ou de comparer deux grilles côte à côte. Style graphique en noir et blanc, lignes fines et lignes épaisses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobre, documentaire, comme un cahier de relevés.
+   IDEA: la page se comporte comme la planche du croquis : un cadre fin coupé de barres épaisses.
+   PICTURE: les grilles elles-mêmes, tracées en lignes fines et épaisses.
+   COLOUR and TYPE: noir sur blanc seulement ; Source Sans 3, proche du lettrage du croquis.
+   LAYOUT: accueil = le cadre à deux catégories ; ensuite liste à gauche, grille à droite. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#000,#f2f2f2);--soft:light-dark(#555,#aaa);--thick:12px;--thin:1.5px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3","Myriad Pro","Segoe UI",Helvetica,Arial,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{height:100%;min-height:420px;padding:clamp(16px,3vw,40px);display:flex}
+.frame{flex:1;display:flex;flex-direction:column;border:var(--thin) solid var(--ink);border-top:var(--thick) solid var(--ink)}
+.cat{display:block;width:100%;text-align:left;font-size:clamp(40px,8vw,112px);line-height:1.05;letter-spacing:-.01em;padding:.18em .25em .3em;transition:background .15s,color .15s}
+.cat:first-child{border-bottom:var(--thick) solid var(--ink)}
+.cat{flex:1 1 0;display:flex;align-items:flex-start}
+.cat:hover{background:var(--ink);color:var(--bg)}
+</style>
+<main id="home">
+  <div class="frame">
+    <button class="cat" data-cat="0">Procédés de collecte</button>
+    <button class="cat" data-cat="1">Interfaces</button>
+  </div>
+</main>
+
+<style>
+#app{height:100%;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;align-items:stretch;border-bottom:var(--thick) solid var(--ink);position:relative}
+.bar button{font-size:20px;padding:10px 22px;min-height:52px}
+.bar button:hover,.bar button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+#back{border-right:var(--thin) solid var(--ink)}
+#sortBtn{border-left:var(--thin) solid var(--ink)}
+.panel{position:absolute;right:0;top:100%;z-index:5;width:min(440px,100vw);max-height:calc(100vh - 80px);overflow:auto;background:var(--bg);border:var(--thin) solid var(--ink);border-top:0;border-bottom:var(--thick) solid var(--ink)}
+.panel h3{margin:0;font-weight:600;font-size:17px;padding:14px 18px 6px}
+.panel h3+div{border-bottom:var(--thick) solid var(--ink)}
+.panel h3+div:last-child{border-bottom:0}
+.opt{display:flex;gap:12px;align-items:center;padding:9px 18px;min-height:44px;border-top:var(--thin) solid var(--ink);cursor:pointer}
+.opt:hover{background:light-dark(#eee,#222)}
+.opt input{accent-color:var(--ink);width:18px;height:18px;margin:0;flex:none}
+.opt small{color:var(--soft);display:block;font-size:13px}
+.panel .reset{display:block;width:100%;text-align:left;padding:12px 18px;border-top:var(--thin) solid var(--ink);font-weight:600}
+.panel .reset:hover{background:var(--ink);color:var(--bg)}
+.split{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+.col{overflow:auto;padding:clamp(16px,2.5vw,32px)}
+.col+.col{border-left:var(--thin) solid var(--ink)}
+.list{border:var(--thin) solid var(--ink);border-top:var(--thick) solid var(--ink)}
+.list h2{margin:0;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.05;padding:.2em .3em .3em;border-bottom:var(--thick) solid var(--ink)}
+.item{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;font-size:19px;line-height:1.3;padding:14px 18px;border-top:var(--thin) solid var(--ink)}
+.list h2+.item{border-top:0}
+.item:hover,.item[aria-current=true]{background:var(--ink);color:var(--bg)}
+.item span:last-child{flex:none}
+.empty{height:100%;min-height:200px;display:grid;place-items:center;color:var(--soft);font-size:19px;border:var(--thin) dashed var(--soft)}
+</style>
+<div id="app" hidden>
+  <nav class="bar">
+    <button id="back">← Retour</button>
+    <button id="sortBtn" aria-expanded="false" aria-controls="panel">Trier</button>
+    <div class="panel" id="panel" hidden></div>
+  </nav>
+  <div class="split" id="split"></div>
+</div>
+
+<style>
+.grid h2{margin:0 0 4px;font-weight:400;font-size:clamp(24px,2.6vw,34px);line-height:1.1;text-wrap:balance;padding-top:10px;border-top:var(--thick) solid var(--ink)}
+.grid .kind{color:var(--soft);font-size:14px;margin-bottom:16px}
+.grid table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+.grid th,.grid td{text-align:left;vertical-align:top;padding:10px 12px;border:var(--thin) solid var(--ink)}
+.grid thead th{font-weight:600;border-bottom:var(--thick) solid var(--ink)}
+.grid tbody th{font-weight:600;width:8.5em}
+.grid td em{font-style:italic}
+.grid .none{color:var(--soft);font-style:italic}
+@media(max-width:800px){
+  #app{height:auto;min-height:100%}
+  .split{display:block;overflow:visible}
+  .col{overflow:visible}
+  .col+.col{border-left:0;border-top:var(--thick) solid var(--ink)}
+  .empty{display:none}
+}
+@media(max-width:600px){
+  .grid thead{display:none}
+  .grid tr{display:block;border-top:var(--thick) solid var(--ink)}
+  .grid tbody th,.grid td{display:block;width:auto;border:0;border-bottom:var(--thin) solid var(--ink)}
+  .grid td::before{content:attr(data-l);display:block;font-weight:600;font-size:13px;color:var(--soft)}
+  .grid table{border:var(--thin) solid var(--ink);border-top:0}
+}
+</style>
+
+<script>
+{
+const DATA = [{"name": "Procédés de collecte", "grids": [{"title": "disque de Secchi", "cols": ["Modalités techniques", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Objet physique portable<br>- plaque de faïence blanche 43 cm diamètre, 2 cm épaisseur<br>- disque de fer ou poids<br>- corde<br>", "Conçu par des marins pour améliorer les conditions de navigation.<br>Devenu un objet scientifique en 1860 pour le Père Angelo Secchi de Rome."]}, {"dim": "Manipulation", "cells": ["Tenu par une corde, il est immergé dans l'eau", "D'abord utilisé par les marins, il est ensuite utilisé par des scientifiques qui s'interessent aux océans ou aux espaces lacustres."]}, {"dim": "Observation", "cells": ["Le disque est immergé jusqu'à sa disparition visuelle, puis remonté jusqu'à ce qu'il réapparaisse. La profondeur de réapparition est la mesure collectée.", "La mesure dépend de la perception de l'observateur et des conditions d'observation."]}, {"dim": "Donnée", "cells": ["La mesure est prise en mètre. Le lieu et jour de collecte est également noté.", "La mesure donne à voir la profondeur à laquelle le disque disparait et traduit la transparence."]}, {"dim": "Circulation et usages des données", "cells": ["Les mesures sont notées dans des tableaux et publiées dans des ouvrages ou articles scientifiques.", "Les résultats permettent aux scientifiques une observation des phénomènes qui évoluent dans les espaces aquatiques et permettent de construire des hypothèses des causes. (cf. _Le Léman, une monographie Limnologique_, François Alphonse Forel)"]}, {"dim": "Limites", "cells": ["La prise de mesure dépend de la perception de l'observateur et des conditions d'observations (ex : de la luminosité, de l'état de l'eau)", "Les mesures sont prises pour vérité et attestent de l'état de la transparence à un temps donné, les limites ne sont pas prises en compte. (cf. _Le Léman, une monographie Limnologique_, François Alphonse Forel)"]}]}, {"title": "Midi-Secchi disk utilisé dans le cadre du projet Lémanscope", "cols": ["Modalités techniques", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Objet physique portable<br>- impression 3D boîte (17 cm diamètre) contenant un mètre souple (20m) avec sangle de maintient au dos<br>- Sticker avec échelle de Forel-Ule<br>- disque en plastique (10 cm de diamètre)<br>- 2 poids<br>", "Conçu par l'entreprise britannique Brewtek en 2022. Objet open source."]}, {"dim": "Manipulation", "cells": ["Maintient en main, il est submergé dans l'eau. Tutoriel explicatif du protocole d'utilisation sur le site du Lémanscope.", "Utilisé par le grand public dans les projets de sciences participatives. Léger et petit, il est facilement manipulable et transportable."]}, {"dim": "Observation", "cells": ["Le disque est immergé jusqu'à sa disparition visuelle, puis remonté jusqu'à ce qu'il réapparaisse. Le profondeur de réapparition est la mesure observée sur le mètre.", "La mesure dépend de la perception de l'observateur et des conditions d'observation."]}, {"dim": "Donnée", "cells": ["La mesure est prise en mètre. Le lieu, jour, heure et conditions d'observation sont également notés.", "La mesure donne à voir la profondeur à laquelle le disque disparait et traduit la transparence."]}, {"dim": "Circulation et usages des données", "cells": ["Les mesures sont notées dans l'application EyeOnWater-colour.", "Les résultats sont utilisés par les scientifiques pour les croiser avec les capteurs satellites afin d'en améliorer les modèles. Les données sont visibles sur le site du Lémanscope et d'EyeOnWater"]}, {"dim": "Limites", "cells": ["La prise de mesure dépend de la perception de l'observateur et des conditions d'observations (ex : de la luminosité, de l'état de l'eau)", "Les limites d'observation sont notées lors de la collecte et les données sont prises pour indication et non vérité."]}]}, {"title": "Échelle de Forel-Ule", "cols": ["Modalités techniques", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Objet physique portable<br>- support en bois <br>- 21 tubes en verre contenant des solutions chimiques mélangées (sulfate de cuivre ammoniacal,  chromate de potassium, sulfate de cobalt)<br>", "Conçu par François Alphonse Forel en 1890 comportant 11 teintes puis complété par Wilhelm Ule en 1892 avec 21 teintes."]}, {"dim": "Manipulation", "cells": ["Tenu en main au dessus de la surface de l'eau.", "Utilisé par les scientifiques qui s'interressent aux espaces aquatiques."]}, {"dim": "Observation", "cells": ["L'échelle est tenu au dessus de la surface de l'eau. La transparence des tubes permet de voir quelle teinte se font avec la couleur de l'eau.", "La mesure dépend de la perception de l'observateur et des conditions d'observation."]}, {"dim": "Donnée", "cells": ["Le numéro du tube comportant la couleur la plus proche de celle de l'eau devient la mesure.", "Les numéros des solutions deviennent une unité de mesure : FU."]}, {"dim": "Circulation et usages des données", "cells": ["Les mesures sont notées dans des tableaux et publiées dans des ouvrages ou articles scientifiques.", "Les données permettent aux scientifiques de standardiser la perception grâce à la création d'une nouvelle unité de mesure. Elles permettent un suivi d'un espace aquatique mais aussi des comparaisons entre différents espaces."]}, {"dim": "Limites", "cells": ["La prise de mesure dépend de la perception de l'observateur et des conditions d'observations (ex : de la luminosité, de l'état de l'eau). La collecte ne peut pas se faire proche du bord, elle nécessite une certaine profondeur d'eau.", "Les mesures sont prises pour vérité et attestent de la couleur de l'eau d'un espace à un temps donné."]}]}, {"title": "Application EyeOnWater", "cols": ["Modalités techniques", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Application mobile + site web<br>", "Conçu en 2014 lors du projet européen Citclops (2012-2015). Traduit en français pour le projet Lémanscope"]}, {"dim": "Manipulation", "cells": ["Usage du téléphone au dessus de la surface de l'eau.Tutoriel explicatif du protocole d'utilisation disponible au téléchargement de l'application, ainsi qu'un tutoriel vidéo sur le site du Lémanscope", "Utilisé par le grand public dans les projets de sciences participatives. Elle peut aussi être utilisée par des scientifiques."]}, {"dim": "Observation", "cells": ["L'observation se fait à travers une succession de 5 étapes :<br>- inclinaison du téléphone vers l'eau entre 30 et 60 degrès<br>- prise d'une photo de la surface<br>- sélection de la couleur correspondante sur l'échelle de Forel-Ule adaptée numériquement<br>- ajout des conditions d'observations<br>- envoi", "La mesure dépend de la perception de l'observateur, des conditions d'observation et des caractéristiques de l'appareil photo propre au téléphone.<br>Le design de l'interface permet de guider l'utilisateur à travers le protocole de collecte."]}, {"dim": "Donnée", "cells": ["La couleur sélectionnée devient la mesure.", "La couleur sélectionnée est traduite dans la valeur FU (unité Forel-Ule) correspondante."]}, {"dim": "Circulation et usages des données", "cells": ["Les mesures sont directement enregistrées dans l'application et stocker dans la base de données d'EyeOnWater.", "Les résultats sont utilisés par les scientifiques pour les croiser avec les capteurs satellites afin d'en améliorer les modèles. Elles sont consultables sur le site EyeOnWater et Lémanscope"]}, {"dim": "Limites", "cells": ["La prise de mesure dépend de la perception de l'observateur et des conditions d'observations (ex : de la luminosité, de l'état de l'eau). Elle dépend aussi des caractéristiques de l'appareil photo lié au téléphone. La collecte ne peut pas se faire proche du bord, elle nécessite une certaine profondeur d'eau.", "Les limites d'observation sont notées lors de la collecte et les données sont prises pour indication et non vérité."]}]}, {"title": "Satellite capteur Sentinel-3", "cols": ["Modalités techniques", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Techonologie de télédétection multispectrale. Satellite avec capteur optique OLCI (Ocean and Land Colour Instrument). Observation de la Terre à partir de 21 bandes spectrales (400 à 1 020 nm).", "Conçu dans le cadre du programme européen Copernicus financé par l'Union européenne et les États membres de l'ESA. <br>Réalisé pour les scientifiques et organismes de surveillance environnementale dans le but d'observer les océans, eaux continentales et surfaces terrestres."]}, {"dim": "Manipulation", "cells": ["Satellite en orbite polaire héliosynchrone. Il passe vers 11h (hiver), 12h (été) et 22h (hiver), 23h (été) au dessus du lac Léman à une altitude d'environ 815,5 km.<br>Les images sont produites par balayage optique avec une résolution de 300 m", "L'intervention humaine a eu lieu en amont lors de la conception de l'objet et ensuite dans le traitement des données."]}, {"dim": "Observation", "cells": ["Observation du rayonnement solaire réfléchi par la surface terrestre et aquatique<br>Identification de variations de couleur et de réflectance par estimation de paramètres comme la chlorophylle, les matières en suspension ou la transparence<br>", "Remplacement de l'observation visuelle directe par une mesure instrumentale. Observation entièrement automatisée."]}, {"dim": "Données", "cells": ["Transformation des mesures spectrales en données numériques.", "Traitement et interprétation des données par les scientifiques. Nécessite des compétences en télédétection et analyse d'images satellites."]}, {"dim": "Circulation et usages des données", "cells": ["Les données sont directement transmises aux stations de réception au sol. Après traitement, elles sont disponibles pour le grand public via différentes plateformes notamment Copernicus. Les données passent par une chaîne de traitement OpenSource faite part l'Eawag avant d'être présentées sur le site du Lémanscope. <br>", "Les scientifiques croisent les données satellites avec celles prises sur le terrain par les bénévoles afin d'améliorer les modèles de traitement des données. <br>Les visualisations cartographiques des données sont visibles sur le site du Lémanscope pour le grand public ainsi croisées avec les leurs."]}, {"dim": "Limites", "cells": ["La résolution spatiale de 300 m empêche d'observer certaines variations locales. Les conditions atmosphériques et des possibles perturbations liées aux reflets et aux zones littorales peuvent également influencer les résultats. Les mesures sont difficiles dans les eaux très claires. Des corrections atmosphériques et la validation par des mesures de terrain sont nécessaires.", "Dépendance de l'expertise scientifique pour interpréter les données. Écart possible entre les estimations satellites et les mesures de terrain. Les cartes de représentation et images peuvent être prises pour réalité de l'état du lac."]}]}]}, {"name": "Interfaces", "grids": [{"title": "Visualisation du Lémanscope (onglet \"Visualisation des données\", modes Secchi et Couleur)", "cols": ["Modalités techniques", "Modalités compositionnelles", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Données de terrain issues d'EyeOnWater et données satellites (Sentinel-3) issues de Datalakes (Eawag), chargées via API.", "1 carte avec 2 modes \"Secchi\" et \"couleur \" pour visualiser les 2 jeux de données.", "Conçue en 2024 par l'ASL avec un développeur web. Objectif : \"montrer l’ampleur du projet et rendre visibles les données qui ont été collectées\" (AB)."]}, {"dim": "Image", "cells": ["- 2 modes : Secchi et Couleur, <br>- Calendrier, <br>- Carte du Léman avec des carrés de la taille des pixels satellites, ronds à contour blanc. <br>- Zoom en haut à gauche, échelle en bas à droite.<br>", "Fond en nuances de gris, encadrés bleus (en haut : logo et menu ; à gauche : modes, bouton \"?\", calendrier).  <br>Choix de deux variables visuelles : forme (carré pour le satellite, rond pour le terrain) et couleur.<br>Mode Secchi : légende en dégradé du blanc au bleu foncé en passant par le vert, de 0 m à 12 m, inscription sur la légende \"Profondeur de Secchi\" en transparent.  <br>Mode Couleur : légende des 21 teintes de Forel-Ule, inscription sur la légende \"Couleur (Forel-Ule)\" en transparent.  <br>Calendrier : jours renseignés entourés d'un rond vert avec une jauge en fonction de la couverture satellite.", "Mode Secchi : couleur \"traductrice\", échelle \"navia inversée\" de Crameri, non nommée. 0 m (eau opaque) représenté en blanc, 12m (eau transparente) représenté en noir --> confusion  <br>Mode Couleur : couleur \"traductrice\" et \"interprète\".  <br>La variable couleur porte deux logiques d'un mode à l'autre."]}, {"dim": "Usages et interactions", "cells": ["- choix du mode et du jour  <br>- zoom  <br>- survol : numéro de la mesure  <br>- clic : encadré bleu foncé (heure, jour, longitude, latitude, profondeur de Secchi, FU User et Auto, nom du bénévole)  <br>- bouton \"?\" : légende du calendrier", "Toutes les interactions possibles sont disponibles directement à l'ouverture de la page. La lecture des données se fait avec la légende.", "Bénévoles et grand public. Le nom affiché permet aux bénévoles de retrouver leurs mesures. Interactions limitées. Télécharger les jeux de données n'est pas possible."]}, {"dim": "Limites", "cells": ["Aucune information sur les données satellites ni sur leur traitement. \"Couverture sur l'image white\" non définie.", "Blanc = eau opaque --> contre-intuitif. <br>Teintes des échelles proches entre les deux modes --> apporte une confusion", "Risque de confusion entre la fonction d'interprète et de traductrice de la couleur selon les modes. Limites de la collecte non indiquées. Aucun lien avec les phénomènes du lac ni avec les résultats de la recherche."]}]}, {"title": "Visualisation site EyeOnWater (onglet \"Observations\", cartes couleur et transparence)", "cols": ["Modalités techniques", "Modalités compositionnelles", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Base de données centralisée des mesures envoyées depuis l'application, dans le monde entier.", "2 cartes présentant chacune un mode", "Créée en 2014 lors du projet européen Citclops (2012-2015), avec Verdeer (studio graphisme) et le NIOZ (Institut royal néerlandais de recherche en mer)."]}, {"dim": "Image", "cells": ["2 cartes sur fond coloré en projection Mercator. Regroupements numérotés puis points individuels à partir d'une certaine échelle. Fenêtres \"dernières mesures\" et \"Top users\".", "Mode Couleur : points ronds avec teintes de Forel-Ule.  <br>Mode Secchi : points ronds en nuances de gris.  <br>Aucune légende ni titre. <br>Fond bleu/gris et faible contraste.  <br>Fenêtre \"dernières mesures\" : liste des dernières mesures<br>\"Top users\" : pictogramme, nom, niveau, nombre de photos, points.", "Mode Couleur : \"interprète\" et \"traductrice\"<br>Mode Secchi : hypothèse --> plus l'eau est transparente, plus le gris est clair. Logique inversée par rapport au Lémanscope."]}, {"dim": "Usages et interactions", "cells": ["- filtre par période  <br>- zoom sur la carte<br>- clic sur les points des données ouvre une fenêtre avec : date, point GPS, photo, modèle de l'appareil, valeur de l'observateur et valeur automatique, profondeur de Secchi", "2 niveaux d'interactions possibles --> visualisation des dernières mesures, top user et filtre par période disponible dès l'ouverture de la carte. Puis clic pour avoir le détail des données suite au zoom et sélection précise d'une donnée.", "Fait pour les citoyens afin qu'ils puissent voir leurs mesures.<br>Valorisation de la participation. La fenêtre de détail de chaque donnée garde la trace de la fabrication de la donnée."]}, {"dim": "Limites", "cells": ["Site en anglais", "Absence de légende, nombre de nuances de gris inconnu, données qui se confondent avec le fond. Absence de l'échelle de la taille de la carte", "Site dit scientifique mais ne permettant pas de lire les données. Limites de la collecte accessible seulement au cas par cas."]}]}, {"title": "Visualisation Alplakes (Forel-Ule satellite, Secchi satellite et palettes)", "cols": ["Modalités techniques", "Modalités compositionnelles", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Données satellites (Sentinel-2 à 20 m, Sentinel-3 à 300 m) traitées par une chaîne open source de l'Eawag.", "4 jeux de données sont superposables sur chaque carte. Palette Forel-Ule (1 à 21) par défaut pour la couleur, palette Oslo pour la transparence. 8 palettes de Fabio Crameri disponibles.", "Développée en 2016 par l'Eawag pour surveiller et anticiper l'état des lacs alpins. Base de données open source."]}, {"dim": "Image", "cells": ["Carte du lac avec les données en rectangles colorés plus ou moins petit selon la résolution du satellite. Bouton de réglage en haut à droite ouvrant une fenêtre de modification. Graphique en bas de la carte avec l'historique des données collectées par satellite.<br>Nom des satellites et du scripte Python utilisé dans la transformation des données dans la fenêtre de réglages.", "Fond en nuances de gris avec le lac en bleu/gris, ou imagerie satellite. <br>Mode Couleur : échelle de Forel-Ule utilisée<br>Mode Secchi : dégradé <br>\"Oslo\" --> du noir (0 m) au blanc (12 m) en passant par le bleu <br>Calendrier avec les mêmes codes graphiques que le Lémanscope.<br>8 autres palettes peuvent être choisies, la légende et la couleur des données sur la carte s'adaptent.", "Avec l'échelle de Forel-Ule --> couleur \"traductrice\" et \"interprète\", seulement \"traductrice\" si la palette est changée.  <br>En mode Secchi : couleur \"traductrice\".<br>Palettes de couleur des échelles faites par Fabio Crameri. <br>La possibilité de changement de la palette de couleurs rend visible la subjectivité du choix."]}, {"dim": "Usages et interactions", "cells": ["- sélection et superposition des jeux de données  <br>- choix du jour et du satellite  <br>- modification du min/max, de l'opacité, de la résolution, du lissage  <br>- changement de palette  <br>- jeux de données exportables", "La lecture dépend des paramètres choisis par l'utilisateur.", "Usagers du lac (activités nautiques), décideurs politiques, scientifiques. Public sensiblement averti. <br>Les jeux de données sont destinés à être également téléchargés et questionnés autrement."]}, {"dim": "Limites", "cells": ["Beaucoup de jeux de données disponibles sans explication de leur utilité.<br>", "Les jeux de données peuvent se superposer et devenir difficile à lire.", "Aucune explication ne guide l'utilisateur dans l'interface ni dans les paramètres --> exclut un public non expert."]}]}, {"title": "Site du Lémanscope (accueil, identité graphique et vidéos)", "cols": ["Modalités techniques", "Modalités compositionnelles", "Modalités sociales"], "rows": [{"dim": "Production", "cells": ["Site web. Menu en haut à droite avec 5 accès : Accueil, Le projet, Visualisation des données, Forum de discussion, Revue de presse. 11 vidéos.", "Identité propre au projet : logo constitué de pixels, couleurs associées, bande verte sous le nom du projet. Le pixel et la bande verte renvoient au satellite et aux bandes spectrales.", "Conçu en 2024 par l'ASL avec un développeur web."]}, {"dim": "Contenu", "cells": ["- vidéos <br>- courts textes explicatifs <br>- visualisation des données <br>- images<br>", "Vidéos au format 16:9 avec bouton Youtube central.<br>Miniatures réparties en 4 types : présentation, tutoriel, explication d'évènements particuliers, conférences à thèmes.<br>- visualisation : détaillée dans la grille spécifique<br>- images : photographies de l'application EyeOnWater et du disque de Secchi", "Les vidéos permettent de revoir les conférences qui ont eu lieu durant le projet, avoir un tutoriel de l'usage des outils. <br>Les courts textes contextualisent le projet."]}, {"dim": "Usages et interactions", "cells": ["L'onglet projet donne accès à une page qui explique le projet, les différents outils et les différents contenus vidéos. L'onglet Visualisation des données ouvre sur la carte. L'onglet forum de discussion envoie sur un blog et Revue de presse donnes accès à un liste de liens pour d'autres contenu en rapport avec le projet.", "Navigation libre, à travers les différents onglets du menu.", "Fait pour des bénévoles déjà engagés, qui peuvent revoir les contenus ou les données qu'ils ont collectées"]}, {"dim": "Limites", "cells": ["Savoir et données séparés --> les vidéos expliquent les phénomènes et la carte recense les données.", "Les sujets traités dans les vidéos ne sont lisibles que sur les miniatures, aucune légende les accompagne.", "Retranscriptions des conférences ajoutées de manière brute.<br>"]}]}]}];
+
+const alias = {"Données":"Donnée","Contenu":"Image"};
+const key = d => alias[d] || d;
+const label = k => k==="Image" ? "Image / Contenu" : k;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = s => esc(s).replace(/&lt;br&gt;/g,"<br>").replace(/(^|[\s(])_([^_]+)_/g,"$1<em>$2</em>").replace(/(<br>\s*)+$/,"");
+
+const all = [];
+DATA.forEach((c,ci) => c.grids.forEach((g,gi) => all.push({ci,gi,g,id:ci+"-"+gi})));
+const byId = id => all.find(x => x.id===id);
+
+const st = {cat:null, grid:null, dim:"", cmp:""};
+const $ = id => document.getElementById(id);
+
+function gridHTML(x){
+  const g = x.g;
+  const rows = st.dim ? g.rows.filter(r => key(r.dim)===st.dim) : g.rows;
+  const body = rows.length ? rows.map(r => `<tr><th scope="row">${esc(r.dim)}</th>${r.cells.map((c,i)=>`<td data-l="${esc(g.cols[i])}">${fmt(c)}</td>`).join("")}</tr>`).join("")
+    : `<tr><td class="none" colspan="${g.cols.length+1}">Cette catégorie n'existe pas dans cette grille.</td></tr>`;
+  return `<article class="grid"><h2>${esc(g.title)}</h2><div class="kind">${esc(DATA[x.ci].name)}</div>
+    <table><thead><tr><th>Dimensions</th>${g.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></article>`;
+}
+
+function render(){
+  const home = st.cat===null;
+  $("home").hidden = !home; $("app").hidden = home;
+  if (home) return;
+  $("sortBtn").disabled = !st.grid;
+  $("sortBtn").style.opacity = st.grid ? 1 : .35;
+  $("sortBtn").textContent = (st.dim || st.cmp) ? "Trier ●" : "Trier";
+  const cur = st.grid && byId(st.grid);
+  let left, right;
+  if (cur && st.cmp){
+    left = gridHTML(cur); right = gridHTML(byId(st.cmp));
+  } else {
+    const c = DATA[st.cat];
+    left = `<div class="list"><h2>${esc(c.name)}</h2>${c.grids.map((g,gi)=>{const id=st.cat+"-"+gi;return `<button class="item" data-g="${id}" aria-current="${id===st.grid}"><span>${esc(g.title)}</span><span>→</span></button>`}).join("")}</div>`;
+    right = cur ? gridHTML(cur) : `<div class="empty">Choisir une grille dans la liste</div>`;
+  }
+  $("split").innerHTML = `<section class="col">${left}</section><section class="col" id="right">${right}</section>`;
+  if (!$("panel").hidden){ const y=$("panel").scrollTop; panel(); $("panel").scrollTop=y; }
+}
+
+function panel(){
+  const cur = byId(st.grid);
+  const shown = [cur, st.cmp && byId(st.cmp)].filter(Boolean);
+  const dims = [];
+  shown.forEach(x => x.g.rows.forEach(r => { const k=key(r.dim); if(!dims.includes(k)) dims.push(k); }));
+  if (st.dim && !dims.includes(st.dim)) dims.push(st.dim);
+  const radio = (name,val,txt,sub="") => `<label class="opt"><input type="radio" name="${name}" value="${esc(val)}" ${ (name==="dim"?st.dim:st.cmp)===val?"checked":""}><span>${esc(txt)}${sub?`<small>${esc(sub)}</small>`:""}</span></label>`;
+  $("panel").innerHTML =
+    `<h3>Afficher une catégorie de la grille</h3><div>${radio("dim","","Toutes les catégories")}${dims.map(d=>radio("dim",d,label(d))).join("")}</div>`+
+    `<h3>Comparer avec une autre grille</h3><div>${radio("cmp","","Aucune comparaison")}${all.filter(x=>x.id!==st.grid).map(x=>radio("cmp",x.id,x.g.title,DATA[x.ci].name)).join("")}</div>`+
+    `<button class="reset" id="reset">Réinitialiser le tri</button>`;
+}
+
+function openPanel(open){
+  $("panel").hidden = !open;
+  $("sortBtn").setAttribute("aria-expanded", open);
+  if (open) panel();
+}
+
+document.querySelectorAll(".cat").forEach(b => b.addEventListener("click", () => {
+  st.cat = +b.dataset.cat; st.grid = null; st.dim = ""; st.cmp = ""; render(); window.scrollTo(0,0);
+}));
+$("back").addEventListener("click", () => {
+  openPanel(false);
+  if (st.cmp) st.cmp = "";
+  else if (st.grid && matchMedia("(max-width:800px)").matches) { st.grid = null; st.dim = ""; }
+  else { st.cat = null; st.grid = null; st.dim = ""; }
+  render(); window.scrollTo(0,0);
+});
+$("sortBtn").addEventListener("click", () => { if (st.grid) openPanel($("panel").hidden); });
+$("split").addEventListener("click", e => {
+  const b = e.target.closest(".item"); if (!b) return;
+  st.grid = b.dataset.g;
+  if (st.cmp === st.grid) st.cmp = "";
+  render();
+  if (matchMedia("(max-width:800px)").matches) $("right").scrollIntoView({behavior:"smooth"});
+});
+$("panel").addEventListener("change", e => {
+  if (e.target.name==="dim") st.dim = e.target.value;
+  if (e.target.name==="cmp") st.cmp = e.target.value;
+  render();
+});
+$("panel").addEventListener("click", e => {
+  if (e.target.id==="reset"){ st.dim=""; st.cmp=""; render(); }
+});
+document.addEventListener("keydown", e => { if (e.key==="Escape") openPanel(false); });
+document.addEventListener("click", e => {
+  if (!$("panel").hidden && !e.target.closest(".bar")) openPanel(false);
+});
+render();
+}
+</script>
+</body>
+</html>
